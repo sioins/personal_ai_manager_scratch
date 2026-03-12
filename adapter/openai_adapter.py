@@ -1,8 +1,8 @@
-from langchain.memory import ConversationBufferMemory
+from langchain_classic.memory import ConversationBufferMemory
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.tracers import ConsoleCallbackHandler
 from langchain_openai import ChatOpenAI
-from langchain.agents import initialize_agent, AgentType, create_openai_functions_agent, AgentExecutor
-
+from langchain_classic.agents import create_openai_functions_agent, AgentExecutor
 from services.memory.memory_manager import MemoryManager
 from services.tools.base_tools import get_all_tools
 
@@ -26,13 +26,6 @@ class OpenAIModelChatAdapter:
             base_url=base_url,
             temperature=0
         )
-        # self.agent = initialize_agent(
-        #     tools=self.tools,
-        #     llm=self.llm,
-        #     agent=AgentType.OPENAI_FUNCTIONS,
-        #     verbose=True,
-        #     memory=self.memory_manager.memory
-        # )
 
         prompt = ChatPromptTemplate.from_messages([
             ("system", "你是一个严谨的AI助手。"),
@@ -76,15 +69,19 @@ class OpenAIModelChatAdapter:
         )  # 返回一个runnable对象，不是Chain对象，不能用run，常用invoke
         agent_executor = AgentExecutor(
             agent=agent,
-            tools=self.tools,
+            tools=self.tools,  # 工具列表
             memory=self.memory,
-            verbose=True
+            verbose=True,  # 打印日志
+            return_intermediate_steps=True  # 返回中间步骤
         )
         # memory type: <class 'langchain.memory.buffer.ConversationBufferMemory'>
         # memory_manager type: <class 'services.memory.memory_manager.MemoryManager'>
         print("memory type:", type(self.memory))
         print("memory_manager type:", type(self.memory_manager))
-        return agent_executor.invoke({"input": user_input})  # 不能用run
+        return agent_executor.invoke(
+            {"input": user_input},
+            config={"callbacks": [ConsoleCallbackHandler()]}  # 打印日志
+        )  # 不能用run
 
 
 
